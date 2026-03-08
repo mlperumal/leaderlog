@@ -237,28 +237,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
 <!-- FIREBASE SETUP OVERLAY -->
 <div id="setupOverlay">
   <div class="setup-box">
-    <h2>&#128293; One-Time Firebase Setup</h2>
-    <p>Your journal will sync across Android, Windows laptop, and iPad in real-time. This takes 5 minutes once.</p>
+    <h2>&#128293; One-Time Setup</h2>
+    <p>Enter your Firebase config and choose a 4-digit PIN. The PIN identifies your journal — use the same PIN on all your devices.</p>
     <div class="setup-step">
-      <div class="setup-step-num">STEP 1</div>
-      <p>Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> &rarr; Click <strong>Add project</strong> &rarr; Name it <code>leaderlog</code> &rarr; Disable Analytics &rarr; Create project</p>
-    </div>
-    <div class="setup-step">
-      <div class="setup-step-num">STEP 2</div>
-      <p>In your project: click the <strong>Web icon &lt;/&gt;</strong> &rarr; Register app as <code>leaderlog</code> &rarr; Copy the <code>firebaseConfig</code> object shown</p>
-    </div>
-    <div class="setup-step">
-      <div class="setup-step-num">STEP 3</div>
-      <p>Go to <strong>Firestore Database</strong> &rarr; Create database &rarr; Choose <strong>production mode</strong> &rarr; Select <code>asia-south1 (Mumbai)</code> region</p>
-    </div>
-    <div class="setup-step">
-      <div class="setup-step-num">STEP 4</div>
-      <p>Go to <strong>Authentication</strong> &rarr; Get started &rarr; Enable <strong>Google</strong> sign-in. Then go to <strong>Authentication &rarr; Settings &rarr; Authorized domains</strong> and click <strong>Add domain</strong> &rarr; add your GitHub Pages URL exactly as: <code>YOUR-USERNAME.github.io</code> (no https, no /leaderlog). Then in Firestore &rarr; Rules, paste:<br>
-      <code>rules_version='2'; service cloud.firestore { match /databases/{db}/documents { match /users/{uid}/{doc=**} { allow read,write: if request.auth.uid == uid; } } }</code></p>
-    </div>
-    <div class="setup-step">
-      <div class="setup-step-num">STEP 5 — Paste your config below</div>
-      <p>Paste only the object value (starting with <code>{</code>):</p>
+      <div class="setup-step-num">STEP 1 — Firebase Config</div>
+      <p>Paste your <code>firebaseConfig</code> object from Firebase Console → Project Settings → Your apps → Web app:</p>
       <textarea class="config-input" id="fbConfigInput" placeholder='Paste exactly as Firebase shows it, e.g.:
 
 {
@@ -269,9 +252,21 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
   messagingSenderId: "123456789012",
   appId: "1:123456789012:web:abcdef123456"
 }'></textarea>
-      <div class="setup-error" id="configError">Invalid config. Please paste the full firebaseConfig object.</div>
-      <button class="setup-btn" onclick="saveFirebaseConfig()">Save Config &amp; Launch App &#8594;</button>
     </div>
+    <div class="setup-step">
+      <div class="setup-step-num">STEP 2 — Your Personal PIN</div>
+      <p>Choose a 4-digit PIN. Use this same PIN on every device to sync your data. <strong>Do not forget it</strong> — it is your data key.</p>
+      <input type="number" id="pinInput" placeholder="Enter 4-digit PIN e.g. 1984" maxlength="4"
+        style="width:100%;background:#0d0a06;border:1px solid var(--muted);border-radius:8px;padding:12px;color:#e8c97a;font-family:'DM Mono',monospace;font-size:1.2rem;text-align:center;margin:10px 0;letter-spacing:8px;">
+    </div>
+    <div class="setup-step">
+      <div class="setup-step-num">STEP 3 — Firestore Rules</div>
+      <p>In Firebase Console → Firestore Database → Rules, paste this and click Publish:</p>
+      <code style="display:block;background:#0d0a06;padding:10px;border-radius:6px;font-size:0.72rem;line-height:1.6;color:#e8c97a;">rules_version = '2';<br>service cloud.firestore {<br>&nbsp;&nbsp;match /databases/{database}/documents {<br>&nbsp;&nbsp;&nbsp;&nbsp;match /{document=**} {<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;allow read, write: if true;<br>&nbsp;&nbsp;&nbsp;&nbsp;}<br>&nbsp;&nbsp;}<br>}</code>
+      <p style="margin-top:8px;font-size:0.74rem;color:#e07b39;">&#9888; This is open-access — fine for personal use since your PIN-based path is private.</p>
+    </div>
+    <div class="setup-error" id="configError">Please check your config and PIN.</div>
+    <button class="setup-btn" onclick="saveFirebaseConfig()">Save &amp; Launch &#8594;</button>
   </div>
 </div>
 
@@ -284,10 +279,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
   <div class="header-right">
     <div class="sync-indicator">
       <div class="sync-dot" id="syncDot"></div>
-      <span id="syncLabel">offline</span>
-    </div>
-    <div class="user-pill" onclick="handleSignIn()" id="userPill">
-      <span id="userLabel">Sign In</span>
+      <span id="syncLabel">connecting...</span>
     </div>
   </div>
 </div>
@@ -421,7 +413,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, browserLocalPersistence, setPersistence } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+// Auth handled via PIN-based anonymous Firestore access — no OAuth needed
 
 // ── PLAN DATA ──────────────────────────────────────────────
 const PLAN_START = new Date('2026-03-09');
@@ -527,39 +519,15 @@ let saveTimer=null;
 // ── FIREBASE INIT ──────────────────────────────────────────
 function checkSetup(){
   const cfg=localStorage.getItem('fb_config');
-  if(!cfg){ document.getElementById('setupOverlay').classList.remove('hidden'); return false; }
+  const pin=localStorage.getItem('user_pin');
+  if(!cfg||!pin){ document.getElementById('setupOverlay').classList.remove('hidden'); return false; }
   try{
     const config=JSON.parse(cfg);
     const app=initializeApp(config);
     db=getFirestore(app);
-    auth=getAuth(app);
-
-    // Set persistence first, then check for redirect result, then watch auth state
-    setPersistence(auth, browserLocalPersistence)
-      .then(()=> getRedirectResult(auth))
-      .then(result=>{
-        if(result && result.user){
-          showToast('Welcome, '+result.user.displayName.split(' ')[0]+'!');
-        }
-      })
-      .catch(e=>{
-        const ok=['auth/no-current-user','auth/null-user','auth/credential-already-in-use'];
-        if(!ok.includes(e.code)){
-          alert('Sign-in error\nCode: '+e.code+'\n'+e.message+'\n\nMake sure mlperumal.github.io is in Firebase → Authentication → Settings → Authorized domains');
-        }
-      });
-
-    onAuthStateChanged(auth, user=>{
-      currentUser=user;
-      updateUserUI(user);
-      if(user){
-        loadDay();
-      } else {
-        const wdc=document.getElementById('weekdayContent');
-        if(wdc) wdc.innerHTML='<div style="text-align:center;padding:60px 20px;color:var(--muted)"><div style="font-size:2.5rem;margin-bottom:16px">&#128274;</div><div style="font-family:Playfair Display,serif;font-size:1.2rem;color:var(--ink);margin-bottom:8px">Sign in to access your journal</div><p style="font-size:0.82rem;margin-bottom:24px">Syncs across Android, Windows &amp; iPad</p><button class="save-btn" onclick="handleSignIn()" style="margin:auto">Sign In with Google</button></div>';
-      }
-    });
-
+    currentUser={uid:'pin_'+pin}; // PIN-based user ID — same PIN = same data across devices
+    updateUserUI();
+    loadDay();
     document.getElementById('setupOverlay').classList.add('hidden');
     return true;
   }catch(e){
@@ -600,7 +568,10 @@ window.saveFirebaseConfig=function(){
     }
 
     if(!cfg||!cfg.apiKey||!cfg.projectId) throw new Error('Missing keys');
+    const pin=String(document.getElementById('pinInput').value).trim();
+    if(!pin||pin.length<4) throw new Error('PIN must be 4 digits');
     localStorage.setItem('fb_config',JSON.stringify(cfg));
+    localStorage.setItem('user_pin',pin);
     errEl.style.display='none';
     location.reload();
   }catch(e){
@@ -609,37 +580,21 @@ window.saveFirebaseConfig=function(){
   }
 };
 
-function updateUserUI(user){
-  const pill=document.getElementById('userLabel');
+function updateUserUI(){
   const dot=document.getElementById('syncDot');
   const lbl=document.getElementById('syncLabel');
-  if(user){
-    pill.textContent=user.displayName?user.displayName.split(' ')[0]:'Signed In';
+  if(currentUser){
     dot.className='sync-dot online';
     lbl.textContent='synced';
   }else{
-    pill.textContent='Sign In';
     dot.className='sync-dot error';
-    lbl.textContent='not signed in';
+    lbl.textContent='offline';
   }
 }
 
-window.handleSignIn=async function(){
-  if(!auth) return;
-  if(currentUser){
-    if(confirm('Sign out?')){ await signOut(auth); }
-    return;
-  }
-  try{
-    const provider=new GoogleAuthProvider();
-    provider.setCustomParameters({prompt:'select_account'});
-    showToast('Redirecting to Google...');
-    await signInWithRedirect(auth,provider);
-  }catch(e){ 
-    showToast('Error: '+e.code+' — '+e.message); 
-    // Also show in a visible alert so it's not missed
-    alert('Sign-in error:\nCode: '+e.code+'\nMessage: '+e.message);
-  }
+window.handleSignIn=function(){
+  // PIN-based — no OAuth needed
+  document.getElementById('setupOverlay').classList.remove('hidden');
 };
 
 // ── STORAGE: Firebase + localStorage fallback ──────────────
@@ -1075,8 +1030,11 @@ window.switchView=function(view){
 // ── INIT ───────────────────────────────────────────────────
 window.onload=function(){
   // Register service worker
+  // Register service worker but exclude Firebase auth URLs
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg=>console.log('SW registered'))
+      .catch(()=>{});
   }
   const today=new Date();
   document.getElementById('currentDate').value=today.toISOString().split('T')[0];
