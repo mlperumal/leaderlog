@@ -421,7 +421,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, browserLocalPersistence, setPersistence } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 // ── PLAN DATA ──────────────────────────────────────────────
 const PLAN_START = new Date('2026-03-09');
@@ -534,25 +534,36 @@ function checkSetup(){
     db=getFirestore(app);
     auth=getAuth(app);
 
-    // Handle redirect sign-in result on page load (fires after Google redirects back)
-    getRedirectResult(auth).then(result=>{
-      if(result&&result.user){
-        showToast('Signed in as '+result.user.displayName);
-      }
-    }).catch(e=>{
-      if(e.code!=='auth/no-current-user' && e.code!=='auth/null-user'){
-        alert('Redirect sign-in error:\nCode: '+e.code+'\nMessage: '+e.message+'\n\nCheck Firebase Console → Authentication → Settings → Authorized domains and make sure your GitHub Pages domain is listed.');
+    // Set persistence first, then check for redirect result, then watch auth state
+    setPersistence(auth, browserLocalPersistence)
+      .then(()=> getRedirectResult(auth))
+      .then(result=>{
+        if(result && result.user){
+          showToast('Welcome, '+result.user.displayName.split(' ')[0]+'!');
+        }
+      })
+      .catch(e=>{
+        const ok=['auth/no-current-user','auth/null-user','auth/credential-already-in-use'];
+        if(!ok.includes(e.code)){
+          alert('Sign-in error\nCode: '+e.code+'\n'+e.message+'\n\nMake sure mlperumal.github.io is in Firebase → Authentication → Settings → Authorized domains');
+        }
+      });
+
+    onAuthStateChanged(auth, user=>{
+      currentUser=user;
+      updateUserUI(user);
+      if(user){
+        loadDay();
+      } else {
+        const wdc=document.getElementById('weekdayContent');
+        if(wdc) wdc.innerHTML='<div style="text-align:center;padding:60px 20px;color:var(--muted)"><div style="font-size:2.5rem;margin-bottom:16px">&#128274;</div><div style="font-family:Playfair Display,serif;font-size:1.2rem;color:var(--ink);margin-bottom:8px">Sign in to access your journal</div><p style="font-size:0.82rem;margin-bottom:24px">Syncs across Android, Windows &amp; iPad</p><button class="save-btn" onclick="handleSignIn()" style="margin:auto">Sign In with Google</button></div>';
       }
     });
 
-    onAuthStateChanged(auth,user=>{
-      currentUser=user;
-      updateUserUI(user);
-      if(user) loadDay();
-    });
     document.getElementById('setupOverlay').classList.add('hidden');
     return true;
   }catch(e){
+    console.error('Setup error:',e);
     document.getElementById('setupOverlay').classList.remove('hidden');
     return false;
   }
