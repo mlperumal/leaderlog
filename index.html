@@ -30,19 +30,19 @@ body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);m
 #syncBar.error{transform:scaleX(1);background:var(--red);}
 
 /* FIREBASE SETUP OVERLAY */
-#setupOverlay{position:fixed;inset:0;background:var(--ink);z-index:500;display:flex;align-items:center;justify-content:center;padding:24px;}
+#setupOverlay{position:fixed;inset:0;background:var(--ink);z-index:500;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 #setupOverlay.hidden{display:none;}
-.setup-box{background:#2a1e10;border:1px solid var(--gold);border-radius:16px;padding:32px;max-width:520px;width:100%;}
-.setup-box h2{font-family:'Playfair Display',serif;color:var(--gold-light);font-size:1.4rem;margin-bottom:8px;}
-.setup-box p{color:var(--muted);font-size:0.82rem;line-height:1.7;margin-bottom:16px;}
-.setup-step{background:#1a1208;border-radius:8px;padding:14px 16px;margin-bottom:12px;border-left:3px solid var(--gold);}
-.setup-step-num{font-family:'DM Mono',monospace;color:var(--gold);font-size:0.72rem;font-weight:600;margin-bottom:4px;}
-.setup-step p{margin-bottom:0;font-size:0.8rem;}
+.setup-box{background:#2a1e10;border:1px solid var(--gold);border-radius:16px;padding:24px;max-width:520px;width:100%;margin:auto;}
+.setup-box h2{font-family:'Playfair Display',serif;color:var(--gold-light);font-size:1.2rem;margin-bottom:6px;}
+.setup-box p{color:var(--muted);font-size:0.8rem;line-height:1.6;margin-bottom:12px;}
+.setup-step{background:#1a1208;border-radius:8px;padding:12px 14px;margin-bottom:10px;border-left:3px solid var(--gold);}
+.setup-step-num{font-family:'DM Mono',monospace;color:var(--gold);font-size:0.7rem;font-weight:600;margin-bottom:4px;}
+.setup-step p{margin-bottom:0;font-size:0.78rem;}
 .setup-step a{color:var(--gold-light);text-decoration:underline;}
-.setup-step code{background:#0d0a06;color:#e8c97a;padding:2px 6px;border-radius:4px;font-family:'DM Mono',monospace;font-size:0.78rem;}
-.config-input{width:100%;background:#0d0a06;border:1px solid var(--muted);border-radius:8px;padding:12px;color:#e8c97a;font-family:'DM Mono',monospace;font-size:0.75rem;resize:vertical;min-height:160px;margin:10px 0;}
+.setup-step code{background:#0d0a06;color:#e8c97a;padding:2px 6px;border-radius:4px;font-family:'DM Mono',monospace;font-size:0.72rem;}
+.config-input{width:100%;background:#0d0a06;border:1px solid var(--muted);border-radius:8px;padding:10px;color:#e8c97a;font-family:'DM Mono',monospace;font-size:0.72rem;resize:vertical;min-height:130px;margin:8px 0;}
 .config-input:focus{outline:none;border-color:var(--gold);}
-.setup-btn{background:var(--gold);color:var(--ink);border:none;padding:12px 28px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer;width:100%;margin-top:8px;transition:all 0.2s;}
+.setup-btn{background:var(--gold);color:var(--ink);border:none;padding:14px 28px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;width:100%;margin-top:12px;transition:all 0.2s;position:sticky;bottom:0;}
 .setup-btn:hover{background:var(--gold-light);}
 .setup-error{color:var(--red);font-size:0.78rem;margin-top:8px;display:none;}
 
